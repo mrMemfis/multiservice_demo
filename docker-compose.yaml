@@ -65,6 +65,27 @@ services:
     depends_on:
       - rabbitmq
 
+  nginx:
+    build:
+      context: ./nginx
+      dockerfile: Dockerfile
+    ports:
+      - "80:80"
+    depends_on:
+      - api
+      - webapp
+    networks:
+      - default
+
+  webapp:
+    build:
+      context: ./webapp
+      dockerfile: Dockerfile
+    expose:
+      - "3000"
+    networks:
+      - default
+
 networks:
   default:
     driver: bridge

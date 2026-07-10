@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            padding: 40px;
+            max-width: 500px;
+            width: 100%;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        .operation {
+            margin-bottom: 25px;
+        }
+
+        .operation h3 {
+            color: #667eea;
+            font-size: 14px;
+            margin-bottom: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        input[type="number"] {
+            flex: 1;
+            padding: 10px 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 5px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        input[type="number"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        button {
+            padding: 10px 20px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: background 0.3s;
+        }
+
+        button:hover {
+            background: #5568d3;
+        }
+
+        button:active {
+            transform: scale(0.98);
+        }
+
+        .result {
+            background: #f5f5f5;
+            padding: 12px;
+            border-radius: 5px;
+            font-size: 13px;
+            word-break: break-all;
+            margin-top: 8px;
+            display: none;
+        }
+
+        .result.show {
+            display: block;
+        }
+
+        .result-label {
+            color: #666;
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        .result-content {
+            color: #333;
+            font-family: 'Courier New', monospace;
+        }
+
+        .status {
+            color: #667eea;
+            font-weight: 600;
+        }
+
+        .status.success {
+            color: #27ae60;
+        }
+
+        .status.pending {
+            color: #f39c12;
+        }
+
+        .status.error {
+            color: #e74c3c;
+        }
+
+        .divider {
+            height: 1px;
+            background: #e0e0e0;
+            margin: 30px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔧 Celery FastAPI Demo</h1>
+
+        <!-- Add Operation -->
+        <div class="operation">
+            <h3>Add Numbers</h3>
+            <div class="input-group">
+                <input type="number" id="add-x" placeholder="X" value="5">
+                <input type="number" id="add-y" placeholder="Y" value="3">
+                <button onclick="submitAdd()">Add</button>
+            </div>
+            <div id="add-result" class="result">
+                <div class="result-label">Task ID:</div>
+                <div class="result-content" id="add-task-id"></div>
+                <div class="result-label" style="margin-top: 8px;">Status:</div>
+                <div class="result-content"><span id="add-status" class="status">pending</span></div>
+            </div>
+        </div>
+
+        <!-- Multiply Operation -->
+        <div class="operation">
+            <h3>Multiply Numbers</h3>
+            <div class="input-group">
+                <input type="number" id="multiply-x" placeholder="X" value="4">
+                <input type="number" id="multiply-y" placeholder="Y" value="7">
+                <button onclick="submitMultiply()">Multiply</button>
+            </div>
+            <div id="multiply-result" class="result">
+                <div class="result-label">Task ID:</div>
+                <div class="result-content" id="multiply-task-id"></div>
+                <div class="result-label" style="margin-top: 8px;">Status:</div>
+                <div class="result-content"><span id="multiply-status" class="status">pending</span></div>
+            </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <!-- Group Operation -->
+        <div class="operation">
+            <h3>Multiply & Add (Group Task)</h3>
+            <div class="input-group">
+                <input type="number" id="group-x" placeholder="X" value="6">
+                <input type="number" id="group-y" placeholder="Y" value="2">
+                <button onclick="submitGroup()">Execute</button>
+            </div>
+            <div id="group-result" class="result">
+                <div class="result-label">Group Task ID:</div>
+                <div class="result-content" id="group-task-id"></div>
+                <div class="result-label" style="margin-top: 8px;">Status:</div>
+                <div class="result-content"><span id="group-status" class="status">pending</span></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = '/api';
+
+        async function submitAdd() {
+            const x = document.getElementById('add-x').value;
+            const y = document.getElementById('add-y').value;
+
+            const response = await fetch(`${API_BASE}/add?x=${x}&y=${y}`, { method: 'POST' });
+            const data = await response.json();
+
+            document.getElementById('add-task-id').textContent = data.task_id;
+            document.getElementById('add-result').classList.add('show');
+
+            pollTask('add', data.task_id);
+        }
+
+        async function submitMultiply() {
+            const x = document.getElementById('multiply-x').value;
+            const y = document.getElementById('multiply-y').value;
+
+            const response = await fetch(`${API_BASE}/multiply?x=${x}&y=${y}`, { method: 'POST' });
+            const data = await response.json();
+
+            document.getElementById('multiply-task-id').textContent = data.task_id;
+            document.getElementById('multiply-result').classList.add('show');
+
+            pollTask('multiply', data.task_id);
+        }
+
+        async function submitGroup() {
+            const x = document.getElementById('group-x').value;
+            const y = document.getElementById('group-y').value;
+
+            const response = await fetch(`${API_BASE}/multiply_and_add?x=${x}&y=${y}`, { method: 'POST' });
+            const data = await response.json();
+
+            document.getElementById('group-task-id').textContent = data.group_task_id;
+            document.getElementById('group-result').classList.add('show');
+
+            pollGroupTask(data.group_task_id);
+        }
+
+        async function pollTask(type, taskId) {
+            const statusEl = document.getElementById(`${type}-status`);
+            let isComplete = false;
+
+            while (!isComplete) {
+                try {
+                    const response = await fetch(`${API_BASE}/check/${taskId}`);
+                    const data = await response.json();
+
+                    statusEl.textContent = data.status;
+                    statusEl.className = `status ${data.status.toLowerCase()}`;
+
+                    if (data.status === 'SUCCESS') {
+                        document.getElementById(`${type}-result`).innerHTML +=
+                            `<div class="result-label" style="margin-top: 8px;">Result:</div>
+                             <div class="result-content">${data.result}</div>`;
+                        isComplete = true;
+                    } else if (data.status === 'FAILURE') {
+                        statusEl.className = 'status error';
+                        isComplete = true;
+                    }
+                } catch (error) {
+                    console.error('Poll error:', error);
+                }
+
+                if (!isComplete) {
+                    await new Promise(resolve => setTimeout(resolve, 1000));
+                }
+            }
+        }
+
+        async function pollGroupTask(groupTaskId) {
+            const statusEl = document.getElementById('group-status');
+            let isComplete = false;
+
+            while (!isComplete) {
+                try {
+                    const response = await fetch(`${API_BASE}/check_group/${groupTaskId}`);
+                    const data = await response.json();
+
+                    const allStatuses = data.status.join(', ');
+                    statusEl.textContent = allStatuses;
+
+                    if (data.status.every(s => s === 'SUCCESS')) {
+                        document.getElementById('group-result').innerHTML +=
+                            `<div class="result-label" style="margin-top: 8px;">Results:</div>
+                             <div class="result-content">Multiply: ${data.result[0]}<br>Add: ${data.result[1]}</div>`;
+                        isComplete = true;
+                    } else if (data.status.some(s => s === 'FAILURE')) {
+                        statusEl.className = 'status error';
+                        isComplete = true;
+                    }
+                } catch (error) {
+                    console.error('Poll error:', error);
+                }
+
+                if (!isComplete) {
+                    await new Promise(resolve => setTimeout(resolve, 1000));
+                }
+            }
+        }
+    </script>
+</body>
+</html>
